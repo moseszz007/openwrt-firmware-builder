@@ -192,8 +192,14 @@ make image \
 	-j"$(nproc)"
 
 # --- результат -------------------------------------------------------------
-if ! find "$IB/build_dir" -type d -name koka-pkgs 2>/dev/null | grep -q .; then
-	echo "!! ВНИМАНИЕ: /root/koka-pkgs не найден в build_dir (FILES мог уже упаковаться)" >&2
+ROOTFS_SQ="$(find "$IB/build_dir" -name 'root.squashfs' -print -quit 2>/dev/null || true)"
+if [ -n "$ROOTFS_SQ" ] && command -v unsquashfs >/dev/null 2>&1; then
+	if unsquashfs -l "$ROOTFS_SQ" 2>/dev/null | grep -q 'root/koka-pkgs'; then
+		echo "== Пакеты приложений внутри образа: да"
+	else
+		echo "!! Пакеты приложений не попали в образ (/root/koka-pkgs)" >&2
+		exit 1
+	fi
 fi
 
 TARGET_DIR="$IB/bin/targets/$TARGET/$SUBTARGET"
