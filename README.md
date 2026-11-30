@@ -15,6 +15,7 @@
 | DNS-прокси | ваш UI + официальный `dnsproxy` | 24.10 и 25.x |
 | Forkop | `ushan0v/forkop` | последний релиз, 3 пакета |
 | AmneziaWG | `Slava-Shchipunov/awg-openwrt` | kmod + tools + LuCI под выбранную версию |
+| Zapret + LuCI (remittor) | архив `remittor/zapret-openwrt` под архитектуру | пакеты zapret, установка при первом запуске |
 | Набор Start_setup | официальные фиды | nano, unzip, ttyd, filemanager, русификация |
 | Готовый конфиг DNS-прокси | `scripts/dnsproxy.config` | списки, кэш, dnsmasq → 127.0.0.1:5353 |
 | Zapret Manager | установка после первого запуска | нужен интернет |
@@ -27,13 +28,12 @@
 
 ## Кнопка «Выбрать все»
 
-Отмечает сразу все приложения: тему Koka, Internet Detector, ZeroTier,
-DNS-прокси, Forkop, AmneziaWG, Zapret Manager и Splify2. Повторное нажатие
-снимает все галочки. Базовые пакеты из Start_setup уже стоят в поле
-«Пакеты» по умолчанию.
+Отмечает сразу **все** пункты: приложения (тема Koka, Internet Detector,
+ZeroTier, DNS-прокси, Forkop, AmneziaWG, Zapret + LuCI, Zapret Manager,
+Splify2) и дополнительные галочки (готовый конфиг DNS-прокси, отключение
+IPv6, фикс локальных пакетов). Повторное нажатие снимает всё.
 
-У Zapret Manager и Splify2 есть ссылка на репозиторий; они ставятся после
-первого запуска, когда появится интернет.
+Базовые пакеты из Start_setup уже стоят в поле «Пакеты» по умолчанию.
 
 Плюс любые официальные пакеты OpenWrt в отдельном поле.
 

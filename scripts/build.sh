@@ -167,6 +167,63 @@ PY
 	return 0
 }
 
+# Zapret (remittor) поставляется zip-архивом под архитектуру: внутри ipk
+# или apk-пакеты zapret + luci-app-zapret.
+download_zapret_zip() {
+	local api="https://api.github.com/repos/remittor/zapret-openwrt/releases/latest"
+	local json="$WORK/app-zapretpkg.json"
+	local url tag
+
+	if ! curl -fsSL --retry 3 \
+		-H "User-Agent: koka-firmware-builder" \
+		-H "Accept: application/vnd.github+json" \
+		"${AUTH[@]}" \
+		"$api" -o "$json"; then
+		if ! curl -fsSL --retry 3 \
+			-H "User-Agent: koka-firmware-builder" \
+			-H "Accept: application/vnd.github+json" \
+			"$api" -o "$json"; then
+			echo "!! zapret: не удалось получить релиз" >&2
+			return 1
+		fi
+	fi
+
+	tag="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('tag_name',''))" "$json")"
+
+	url="$(python3 - "$json" "$ARCH" "$tag" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1]))
+arch, tag = sys.argv[2], sys.argv[3]
+want = f"zapret_{tag}_{arch}.zip"
+for a in data.get('assets', []):
+    if a.get('name') == want:
+        print(a['browser_download_url']); break
+else:
+    for a in data.get('assets', []):
+        n = a.get('name', '')
+        if n.startswith('zapret_') and n.endswith('_' + arch + '.zip'):
+            print(a['browser_download_url']); break
+PY
+)"
+
+	if [[ -z "$url" ]]; then
+		echo "!! zapret: нет архива для архитектуры $ARCH" >&2
+		return 1
+	fi
+
+	curl -fsSL --retry 3 "$url" -o "$WORK/zapret.zip"
+
+	if [[ "$PKG_EXT" == "ipk" ]]; then
+		unzip -o -j "$WORK/zapret.zip" '*.ipk' -d "$PKGSTORE" >/dev/null || return 1
+	else
+		unzip -o -j "$WORK/zapret.zip" 'apk/*.apk' -d "$PKGSTORE" >/dev/null || return 1
+	fi
+
+	echo "zapretpkg=$tag" >> "$WORK/app-versions.txt"
+	echo "   + zapret ($tag) для $ARCH"
+	return 0
+}
+
 if has_app koka; then
 	download_app koka "$GH_ORG/luci-theme-koka" "luci-theme-koka" || true
 fi
@@ -193,6 +250,14 @@ if has_app awg; then
 	else
 		echo "== AmneziaWG: для $VERSION / $TARGET/$SUBTARGET пакетов нет — пропускаю"
 		sed -i '/^awg=/d' "$WORK/app-versions.txt" 2>/dev/null || true
+	fi
+fi
+
+if has_app zapretpkg; then
+	if download_zapret_zip; then
+		PACKAGES="$PACKAGES nftables curl gzip coreutils coreutils-sort coreutils-sleep kmod-nft-nat kmod-nft-offload kmod-nft-queue libnetfilter-queue1 libmnl0 libcap zlib"
+	else
+		sed -i '/^zapretpkg=/d' "$WORK/app-versions.txt" 2>/dev/null || true
 	fi
 fi
 

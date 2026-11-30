@@ -55,6 +55,13 @@ const APPS = [
 		def: false, tagVersion: true, packages: ['kmod-udptunnel4', 'kmod-udptunnel6']
 	},
 	{
+		id: 'zapretpkg', title: 'Zapret + LuCI', desc: 'Пакеты zapret и LuCI (remittor) — установка при первом запуске',
+		repo: 'remittor/zapret-openwrt', custom: 'zapretzip', def: false,
+		packages: ['nftables', 'curl', 'gzip', 'coreutils', 'coreutils-sort', 'coreutils-sleep',
+			'kmod-nft-nat', 'kmod-nft-offload', 'kmod-nft-queue', 'libnetfilter-queue1',
+			'libmnl0', 'libcap', 'zlib']
+	},
+	{
 		id: 'zapret', title: 'Zapret Manager', desc: 'Обход блокировок — установка после первого запуска',
 		repo: 'StressOzz/Zapret-Manager', post: true, def: false
 	},
@@ -249,9 +256,7 @@ function renderApps() {
 		box.appendChild(label);
 	});
 
-	const allBtn = $('#selectAll');
-	if (allBtn)
-		allBtn.textContent = APPS.every(appOn) ? 'Снять все' : 'Выбрать все';
+	updateSelectAllLabel();
 
 	$('#appsHint').textContent =
 		'Пакеты берутся из последних релизов ваших репозиториев при каждой сборке. ' +
@@ -447,10 +452,30 @@ function pollRun(token, started) {
 
 /* ---------- выбрать/снять все ---------- */
 
+function allExtrasOn() {
+	return state.extras.dnsproxyconfig && state.extras.ipv6off && state.extras.fixapk;
+}
+
+function syncExtras() {
+	$('#extraDnsConfig').checked = !!state.extras.dnsproxyconfig;
+	$('#extraIpv6').checked = !!state.extras.ipv6off;
+	$('#extraFixApk').checked = !!state.extras.fixapk;
+}
+
+function updateSelectAllLabel() {
+	const b = $('#selectAll');
+	if (b)
+		b.textContent = (APPS.every(appOn) && allExtrasOn()) ? 'Снять все' : 'Выбрать все';
+}
+
 function toggleAllApps() {
-	const target = !APPS.every(appOn);
+	const target = !(APPS.every(appOn) && allExtrasOn());
 	APPS.forEach((a) => { state.apps[a.id] = target; });
+	state.extras.dnsproxyconfig = target;
+	state.extras.ipv6off = target;
+	state.extras.fixapk = target;
 	savePrefs();
+	syncExtras();
 	renderApps();
 	updateCommand();
 }
@@ -512,18 +537,21 @@ function bind() {
 			renderApps();
 		}
 		savePrefs();
+		updateSelectAllLabel();
 		updateCommand();
 	});
 
 	$('#extraIpv6').addEventListener('change', (ev) => {
 		state.extras.ipv6off = ev.target.checked;
 		savePrefs();
+		updateSelectAllLabel();
 		updateCommand();
 	});
 
 	$('#extraFixApk').addEventListener('change', (ev) => {
 		state.extras.fixapk = ev.target.checked;
 		savePrefs();
+		updateSelectAllLabel();
 		updateCommand();
 	});
 
@@ -554,9 +582,7 @@ function bind() {
 	$('#packages').value = state.packages;
 	renderRootfsChips();
 	renderRootfsHint();
-	$('#extraDnsConfig').checked = !!state.extras.dnsproxyconfig;
-	$('#extraIpv6').checked = !!state.extras.ipv6off;
-	$('#extraFixApk').checked = !!state.extras.fixapk;
+	syncExtras();
 	renderApps();
 	loadLatestVersions();
 	await loadProfiles();
