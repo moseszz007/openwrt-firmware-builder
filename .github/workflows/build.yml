@@ -28,7 +28,7 @@ on:
         required: false
         default: koka,detector,zerotier,dnsproxy
       extras:
-        description: Дополнительно (ipv6off, fixapk)
+        description: Дополнительно (dnsproxy-config, zapret, splify, ipv6off, fixapk)
         required: false
         default: ""
       rootfs_size:

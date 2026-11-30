@@ -64,7 +64,7 @@ let state = {
 	profile: 'friendlyarm_nanopi-r3s',
 	rootfs: 1024,
 	apps: {},
-	extras: { ipv6off: false, fixapk: false },
+	extras: { dnsproxyconfig: false, zapret: false, splify: false, ipv6off: false, fixapk: false },
 	packages: START_SETUP_PACKAGES
 };
 
@@ -75,7 +75,7 @@ function loadPrefs() {
 		const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
 		if (saved && typeof saved === 'object') {
 			state = Object.assign(state, saved);
-			state.extras = Object.assign({ ipv6off: false, fixapk: false }, saved.extras || {});
+			state.extras = Object.assign({ dnsproxyconfig: false, zapret: false, splify: false, ipv6off: false, fixapk: false }, saved.extras || {});
 		}
 	} catch (e) {}
 }
@@ -255,6 +255,9 @@ function packageList() {
 
 function extrasList() {
 	const out = [];
+	if (state.extras.dnsproxyconfig) out.push('dnsproxy-config');
+	if (state.extras.zapret) out.push('zapret');
+	if (state.extras.splify) out.push('splify');
 	if (state.extras.ipv6off) out.push('ipv6off');
 	if (state.extras.fixapk) out.push('fixapk');
 	return out.join(',');
@@ -385,10 +388,13 @@ function pollRun(token, started) {
 
 function applyPreset() {
 	state.apps = { koka: true, detector: true, zerotier: true, dnsproxy: true, forkop: false, awg: false };
-	state.extras = { ipv6off: false, fixapk: true };
+	state.extras = { dnsproxyconfig: true, zapret: false, splify: false, ipv6off: false, fixapk: true };
 	state.packages = START_SETUP_PACKAGES;
 	savePrefs();
 	$('#packages').value = START_SETUP_PACKAGES;
+	$('#extraDnsConfig').checked = true;
+	$('#extraZapret').checked = false;
+	$('#extraSplify').checked = false;
 	$('#extraIpv6').checked = false;
 	$('#extraFixApk').checked = true;
 	renderApps();
@@ -433,6 +439,28 @@ function bind() {
 		updateCommand();
 	});
 
+	$('#extraDnsConfig').addEventListener('change', (ev) => {
+		state.extras.dnsproxyconfig = ev.target.checked;
+		if (ev.target.checked && !appOn(APPS.find((a) => a.id === 'dnsproxy'))) {
+			state.apps.dnsproxy = true;
+			renderApps();
+		}
+		savePrefs();
+		updateCommand();
+	});
+
+	$('#extraZapret').addEventListener('change', (ev) => {
+		state.extras.zapret = ev.target.checked;
+		savePrefs();
+		updateCommand();
+	});
+
+	$('#extraSplify').addEventListener('change', (ev) => {
+		state.extras.splify = ev.target.checked;
+		savePrefs();
+		updateCommand();
+	});
+
 	$('#extraIpv6').addEventListener('change', (ev) => {
 		state.extras.ipv6off = ev.target.checked;
 		savePrefs();
@@ -468,6 +496,9 @@ function bind() {
 	renderTargets();
 	$('#rootfs').value = state.rootfs;
 	$('#packages').value = state.packages;
+	$('#extraDnsConfig').checked = !!state.extras.dnsproxyconfig;
+	$('#extraZapret').checked = !!state.extras.zapret;
+	$('#extraSplify').checked = !!state.extras.splify;
 	$('#extraIpv6').checked = !!state.extras.ipv6off;
 	$('#extraFixApk').checked = !!state.extras.fixapk;
 	renderApps();

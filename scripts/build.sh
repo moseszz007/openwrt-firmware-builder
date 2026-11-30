@@ -184,6 +184,37 @@ if has_app awg; then
 	fi
 fi
 
+# --- тема Koka: ставим в образ и делаем темой по умолчанию ------------------
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if has_app koka; then
+	THEME_FILE="$(ls "$PKGSTORE"/luci-theme-koka*.${PKG_EXT} 2>/dev/null | head -n1 || true)"
+	if [[ -n "$THEME_FILE" ]]; then
+		mkdir -p "$FILES/etc/apk/keys"
+		cp -f "$PKGSTORE"/*.rsa.pub "$FILES/etc/apk/keys/" 2>/dev/null || true
+		PACKAGES="$PACKAGES $THEME_FILE"
+	fi
+	mkdir -p "$FILES/etc/config"
+	cat > "$FILES/etc/config/luci" <<'EOS'
+config core 'main'
+	option lang 'ru'
+	option mediaurlbase '/luci-static/koka'
+	option resourcebase '/luci-static/resources'
+EOS
+fi
+
+# --- готовый конфиг DNS-прокси (как в Start_setup) -------------------------
+DNS_CONFIG=0
+has_extra dnsproxy-config && DNS_CONFIG=1
+if [ "$DNS_CONFIG" = 1 ]; then
+	if [ -f "$SCRIPT_DIR/dnsproxy.config" ]; then
+		cp -f "$SCRIPT_DIR/dnsproxy.config" "$FILES/etc/config/dnsproxy"
+		echo "== DNS-прокси: добавлен готовый конфиг"
+	else
+		echo "!! dnsproxy.config не найден — конфиг не применён" >&2
+		DNS_CONFIG=0
+	fi
+fi
+
 # --- установка при первом запуске ------------------------------------------
 THEME=0
 has_app koka && THEME=1
@@ -191,11 +222,15 @@ IPV6_OFF=0
 has_extra ipv6off && IPV6_OFF=1
 FIX_APK=0
 has_extra fixapk && FIX_APK=1
+POST_ZAPRET=0
+has_extra zapret && POST_ZAPRET=1
+POST_SPLIFY=0
+has_extra splify && POST_SPLIFY=1
 
 cat > "$FILES/etc/uci-defaults/99-koka-apps" <<EOS
 #!/bin/sh
-[ -d /root/koka-pkgs ] || exit 0
 
+if [ -d /root/koka-pkgs ]; then
 if command -v apk >/dev/null 2>&1; then
 	mkdir -p /etc/apk/keys
 	for k in /root/koka-pkgs/*.rsa.pub; do
@@ -213,11 +248,22 @@ else
 		done
 	fi
 fi
+fi
 
 if [ "$THEME" = 1 ]; then
 	uci -q set luci.main.mediaurlbase='/luci-static/koka'
 	uci -q set luci.main.lang='ru'
 	uci -q commit luci
+fi
+
+if [ "$DNS_CONFIG" = 1 ]; then
+	uci set dhcp.@dnsmasq[0].noresolv='1'
+	uci -q delete dhcp.@dnsmasq[0].server
+	uci add_list dhcp.@dnsmasq[0].server='127.0.0.1#5353'
+	uci commit dhcp
+	[ -x /etc/init.d/dnsproxy ] && /etc/init.d/dnsproxy enable
+	[ -x /etc/init.d/dnsproxy ] && /etc/init.d/dnsproxy restart
+	[ -x /etc/init.d/dnsmasq ] && /etc/init.d/dnsmasq restart
 fi
 
 if [ "$IPV6_OFF" = 1 ]; then
@@ -242,6 +288,57 @@ rm -rf /root/koka-pkgs
 exit 0
 EOS
 chmod 755 "$FILES/etc/uci-defaults/99-koka-apps"
+
+# --- установка после первого запуска (нужен интернет) ----------------------
+if [ "$POST_ZAPRET" = 1 ] || [ "$POST_SPLIFY" = 1 ]; then
+	mkdir -p "$FILES/usr/share/koka" "$FILES/etc/init.d" "$FILES/etc/rc.d"
+
+	cat > "$FILES/usr/share/koka/postinstall.sh" <<EOS
+#!/bin/sh
+[ -f /etc/koka-post.done ] && exit 0
+LOG=/tmp/koka-post.log
+: > \$LOG
+fetch() {
+	if command -v uclient-fetch >/dev/null 2>&1; then uclient-fetch -qO "\$2" "\$1" && return 0; fi
+	if command -v wget >/dev/null 2>&1; then wget -qO "\$2" "\$1" && return 0; fi
+	if command -v curl >/dev/null 2>&1; then curl -fsSL "\$1" -o "\$2" && return 0; fi
+	return 1
+}
+i=0
+while [ "\$i" -lt 60 ]; do
+	ping -c1 -W1 1.1.1.1 >/dev/null 2>&1 && break
+	sleep 10
+	i=\$((i+1))
+done
+echo "internet wait: \$i" >> \$LOG
+if [ "$POST_ZAPRET" = 1 ]; then
+	echo "zapret..." >> \$LOG
+	fetch "https://raw.githubusercontent.com/StressOzz/Zapret-Manager/main/ZapretManager_LuCI.sh" /tmp/zapret.sh && sh /tmp/zapret.sh >> \$LOG 2>&1
+fi
+if [ "$POST_SPLIFY" = 1 ]; then
+	echo "splify..." >> \$LOG
+	fetch "https://gitlab.com/xyzmean/splify2/-/raw/main/install.sh" /tmp/splify.sh && sh /tmp/splify.sh >> \$LOG 2>&1
+fi
+touch /etc/koka-post.done
+exit 0
+EOS
+
+	cat > "$FILES/etc/init.d/koka-postinstall" <<'EOS'
+#!/bin/sh /etc/rc.common
+START=99
+USE_PROCD=1
+start_service() {
+	procd_open_instance
+	procd_set_param command /bin/sh /usr/share/koka/postinstall.sh
+	procd_set_param respawn 3600 5 0
+	procd_close_instance
+}
+EOS
+
+	chmod 755 "$FILES/usr/share/koka/postinstall.sh" "$FILES/etc/init.d/koka-postinstall"
+	ln -sf ../init.d/koka-postinstall "$FILES/etc/rc.d/S99koka-postinstall"
+	echo "== После первого запуска: ${EXTRAS}"
+fi
 
 # --- сборка ----------------------------------------------------------------
 PKGS="$(printf '%s\n' $PACKAGES | awk 'NF' | sort -u | tr '\n' ' ')"
