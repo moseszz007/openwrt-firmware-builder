@@ -64,6 +64,7 @@ jobs:
           APPS: ${{ inputs.apps }}
           EXTRAS: ${{ inputs.extras }}
           ROOTFS_SIZE: ${{ inputs.rootfs_size }}
+          GH_TOKEN: ${{ github.token }}
         run: bash scripts/build.sh
 
       - name: Публикация релиза

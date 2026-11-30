@@ -26,6 +26,12 @@ GH_ORG="${GH_ORG:-moseszz007}"
 OUT="${OUT:-out}"
 WORK="${WORK:-$PWD/.work}"
 
+# Токен GitHub повышает лимит API (иначе общий IP раннера получает 403).
+AUTH=()
+if [[ -n "${GH_TOKEN:-}" ]]; then
+	AUTH=(-H "Authorization: Bearer $GH_TOKEN")
+fi
+
 # Абсолютные пути: ниже скрипт переходит в каталог ImageBuilder.
 case "$OUT" in /*) ;; *) OUT="$PWD/$OUT" ;; esac
 case "$WORK" in /*) ;; *) WORK="$PWD/$WORK" ;; esac
@@ -99,9 +105,15 @@ download_app() {
 	if ! curl -fsSL --retry 3 \
 		-H "User-Agent: koka-firmware-builder" \
 		-H "Accept: application/vnd.github+json" \
+		"${AUTH[@]}" \
 		"$api" -o "$json"; then
-		echo "!! $key: релиз не найден ($api)" >&2
-		return 1
+		if ! curl -fsSL --retry 3 \
+			-H "User-Agent: koka-firmware-builder" \
+			-H "Accept: application/vnd.github+json" \
+			"$api" -o "$json"; then
+			echo "!! $key: релиз не найден ($api)" >&2
+			return 1
+		fi
 	fi
 
 	files="$(python3 - "$json" "$prefixes" "$PKG_EXT" "$match" <<'PY'
@@ -225,6 +237,7 @@ DNS_CONFIG=0
 has_extra dnsproxy-config && DNS_CONFIG=1
 if [ "$DNS_CONFIG" = 1 ]; then
 	if [ -f "$SCRIPT_DIR/dnsproxy.config" ]; then
+		mkdir -p "$FILES/etc/config"
 		cp -f "$SCRIPT_DIR/dnsproxy.config" "$FILES/etc/config/dnsproxy"
 		echo "== DNS-прокси: добавлен готовый конфиг"
 	else
@@ -380,6 +393,15 @@ if [ -n "$ROOTFS_SQ" ] && command -v unsquashfs >/dev/null 2>&1; then
 	else
 		echo "!! Пакеты приложений не попали в образ (/root/koka-pkgs)" >&2
 		exit 1
+	fi
+
+	if has_app koka && [ "$THEME_BAKED" = 1 ]; then
+		if unsquashfs -l "$ROOTFS_SQ" 2>/dev/null | grep -q 'www/luci-static/koka'; then
+			echo "== Тема Koka внутри образа: да"
+		else
+			echo "!! Тема Koka не попала в образ" >&2
+			exit 1
+		fi
 	fi
 fi
 
