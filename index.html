@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конструктор прошивок OpenWrt</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+	<div class="logo" aria-hidden="true">
+		<svg viewBox="0 0 24 24"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9L12 3Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>
+	</div>
+	<div>
+		<h1>Конструктор прошивок OpenWrt</h1>
+		<p>Выберите версию, устройство и пакеты — образ соберётся в GitHub Actions вместе с темой Koka, Internet Detector, ZeroTier и DNS-прокси. Готовый файл появится в релизах.</p>
+	</div>
+</header>
+
+<main>
+	<section class="card">
+		<h2>Что собираем</h2>
+		<div class="grid">
+			<label>Версия OpenWrt
+				<select id="version"></select>
+			</label>
+			<label>Платформа
+				<select id="target"></select>
+			</label>
+			<label>Устройство
+				<select id="profile"></select>
+			</label>
+			<label>Размер rootfs, МБ
+				<input id="rootfs" type="number" min="256" step="128" value="1024">
+			</label>
+		</div>
+	</section>
+
+	<section class="card">
+		<h2>Мои приложения</h2>
+		<div id="apps" class="apps"></div>
+		<p class="hint" id="appsHint"></p>
+	</section>
+
+	<section class="card">
+		<h2>Пакеты из официальных фидов</h2>
+		<textarea id="packages" rows="3" spellcheck="false">luci-ssl ca-bundle curl luci-app-ttyd</textarea>
+		<p class="hint">Через пробел. Всё, что есть в официальных репозиториях OpenWrt для выбранной платформы. Базовые пакеты системы добавляются автоматически.</p>
+	</section>
+
+	<section class="card">
+		<h2>Сборка</h2>
+		<label class="wide">GitHub-токен
+			<input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
+		</label>
+		<p class="hint">Нужен fine-grained токен только для этого репозитория: <b>Actions — Read and write</b> и <b>Contents — Read</b>. Токен хранится в вашем браузере и отправляется только на api.github.com.</p>
+		<div class="actions">
+			<button id="build" class="primary">Собрать прошивку</button>
+			<a id="runsLink" class="ghost" href="https://github.com/moseszz007/openwrt-firmware-builder/actions" target="_blank" rel="noreferrer">Все сборки</a>
+		</div>
+		<div id="status" class="status" aria-live="polite"></div>
+	</section>
+
+	<section class="card">
+		<h2>Команда ImageBuilder</h2>
+		<pre id="cmd"></pre>
+	</section>
+</main>
+
+<footer>
+	Сборка идёт на серверах GitHub, ничего не устанавливается на компьютер. Конструктор — часть проекта Koka.
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

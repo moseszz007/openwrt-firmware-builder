@@ -1,0 +1,87 @@
+name: build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Версия OpenWrt
+        required: true
+        default: 25.12.6
+      target:
+        description: Платформа (target)
+        required: true
+        default: rockchip
+      subtarget:
+        description: Подплатформа (subtarget)
+        required: true
+        default: armv8
+      profile:
+        description: Профиль устройства
+        required: true
+        default: friendlyarm_nanopi-r3s
+      packages:
+        description: Пакеты из официальных фидов (через пробел)
+        required: false
+        default: luci-ssl ca-bundle curl luci-app-ttyd
+      apps:
+        description: Приложения Koka (koka, detector, zerotier, dnsproxy)
+        required: false
+        default: koka,detector,zerotier
+      rootfs_size:
+        description: Размер rootfs, МБ
+        required: false
+        default: "1024"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Зависимости ImageBuilder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential zstd xz-utils python3 curl rsync unzip file libncurses-dev
+
+      - name: Сборка образа
+        env:
+          VERSION: ${{ inputs.version }}
+          TARGET: ${{ inputs.target }}
+          SUBTARGET: ${{ inputs.subtarget }}
+          PROFILE: ${{ inputs.profile }}
+          PACKAGES: ${{ inputs.packages }}
+          APPS: ${{ inputs.apps }}
+          ROOTFS_SIZE: ${{ inputs.rootfs_size }}
+        run: bash scripts/build.sh
+
+      - name: Публикация релиза
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: fw-${{ github.run_number }}
+          name: OpenWrt ${{ inputs.version }} · ${{ inputs.profile }} · #${{ github.run_number }}
+          body: |
+            Собрано конструктором прошивок Koka.
+
+            - Версия: **${{ inputs.version }}**
+            - Платформа: `${{ inputs.target }}/${{ inputs.subtarget }}`
+            - Профиль: `${{ inputs.profile }}`
+            - Пакеты: `${{ inputs.packages }}`
+            - Приложения: `${{ inputs.apps }}`
+            - rootfs: ${{ inputs.rootfs_size }} МБ
+
+            Приложения Koka устанавливаются при первом запуске роутера.
+          files: out/*
+
+      - name: Артефакты сборки
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ inputs.profile }}-${{ github.run_number }}
+          path: out/*
+          retention-days: 14
