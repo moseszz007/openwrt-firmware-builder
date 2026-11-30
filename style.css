@@ -149,6 +149,17 @@ textarea { resize: vertical; min-height: 76px; font-family: "Cascadia Mono", Con
 
 .app .ver { margin-top: 4px; font-size: .7rem; color: color-mix(in srgb, var(--accent) 75%, var(--muted)); }
 
+.repolink {
+	display: inline-block;
+	margin-top: 3px;
+	color: color-mix(in srgb, var(--accent) 85%, var(--muted));
+	font-size: .7rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.repolink:hover { text-decoration: underline; }
+
 .app.disabled { opacity: .45; cursor: not-allowed; }
 
 .hint { margin: 10px 0 0; color: var(--muted); font-size: .78rem; }

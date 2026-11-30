@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Конструктор прошивок OpenWrt</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header class="hero">
@@ -47,9 +47,8 @@
 	<section class="card">
 		<h2>Мои приложения</h2>
 		<div class="actions" style="margin:0 0 10px">
-			<button id="preset" class="ghost" type="button">Применить набор Start_setup</button>
+			<button id="selectAll" class="ghost" type="button">Выбрать все</button>
 		</div>
-		<p class="hint" style="margin:0 0 12px">Одним нажатием включает тему Koka, Internet Detector, ZeroTier, DNS-прокси с готовым конфигом и базовые пакеты из вашего скрипта Start_setup.</p>
 		<div id="apps" class="apps"></div>
 		<p class="hint" id="appsHint"></p>
 	</section>
@@ -58,8 +57,6 @@
 		<h2>Дополнительно</h2>
 		<div class="apps">
 			<label class="app"><input id="extraDnsConfig" type="checkbox"><span><b>Готовый конфиг DNS-прокси</b><span>Списки, кэш и dnsmasq на 127.0.0.1:5353 — как в Start_setup</span></span></label>
-			<label class="app"><input id="extraZapret" type="checkbox"><span><b>Zapret Manager</b><span>Установить после прошивки (нужен интернет)</span></span></label>
-			<label class="app"><input id="extraSplify" type="checkbox"><span><b>Splify2</b><span>Установить после прошивки (нужен интернет)</span></span></label>
 			<label class="app"><input id="extraIpv6" type="checkbox"><span><b>Отключить IPv6</b><span>lan/wan, dhcpv6, ra и AAAA — как в Start_setup</span></span></label>
 			<label class="app"><input id="extraFixApk" type="checkbox"><span><b>Фикс локальных пакетов в LuCI</b><span>Для 25.x: разрешает установку .apk из LuCI</span></span></label>
 		</div>
@@ -95,6 +92,6 @@
 	Сборка идёт на серверах GitHub, ничего не устанавливается на компьютер. Конструктор — часть проекта Koka.
 </footer>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

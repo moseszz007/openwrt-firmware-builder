@@ -53,6 +53,14 @@ const APPS = [
 		id: 'awg', title: 'AmneziaWG', desc: 'Kmod + tools + LuCI под вашу версию OpenWrt',
 		repo: 'Slava-Shchipunov/awg-openwrt', prefixes: ['kmod-amneziawg', 'amneziawg-tools', 'luci-proto-amneziawg', 'luci-i18n-amneziawg-ru'],
 		def: false, tagVersion: true, packages: ['kmod-udptunnel4', 'kmod-udptunnel6']
+	},
+	{
+		id: 'zapret', title: 'Zapret Manager', desc: 'Обход блокировок — установка после первого запуска',
+		repo: 'StressOzz/Zapret-Manager', post: true, def: false
+	},
+	{
+		id: 'splify', title: 'Splify2', desc: 'Маршрутизация трафика — установка после первого запуска',
+		url: 'https://gitlab.com/xyzmean/splify2', post: true, def: false
 	}
 ];
 
@@ -65,7 +73,7 @@ let state = {
 	rootfs: 1024,
 	rootfsTouched: false,
 	apps: {},
-	extras: { dnsproxyconfig: false, zapret: false, splify: false, ipv6off: false, fixapk: false },
+	extras: { dnsproxyconfig: false, ipv6off: false, fixapk: false },
 	packages: START_SETUP_PACKAGES
 };
 
@@ -76,7 +84,7 @@ function loadPrefs() {
 		const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
 		if (saved && typeof saved === 'object') {
 			state = Object.assign(state, saved);
-			state.extras = Object.assign({ dnsproxyconfig: false, zapret: false, splify: false, ipv6off: false, fixapk: false }, saved.extras || {});
+			state.extras = Object.assign({ dnsproxyconfig: false, ipv6off: false, fixapk: false }, saved.extras || {});
 		}
 	} catch (e) {}
 }
@@ -215,23 +223,39 @@ function renderApps() {
 		const label = document.createElement('label');
 		label.className = 'app';
 		label.dataset.app = app.id;
+
+		const url = app.url || (app.repo ? 'https://github.com/' + app.repo : '');
+		const link = url
+			? '<a class="repolink" href="' + esc(url) + '" target="_blank" rel="noreferrer">репозиторий</a>'
+			: '';
+
 		label.innerHTML =
 			'<input type="checkbox" data-app="' + esc(app.id) + '"' + (on ? ' checked' : '') + '>' +
 			'<span><b>' + esc(app.title) + '</b><span>' + esc(app.desc) + '</span>' +
-			'<span class="ver" data-ver="' + esc(app.id) + '"></span></span>';
+			'<span class="ver" data-ver="' + esc(app.id) + '">' + esc(app.verText || (app.post ? 'после первого запуска' : '')) + '</span>' +
+			link + '</span>';
 
 		label.querySelector('input').addEventListener('change', (ev) => {
 			state.apps[app.id] = ev.target.checked;
 			savePrefs();
+			renderApps();
 			updateCommand();
 		});
+
+		const repoLink = label.querySelector('.repolink');
+		if (repoLink)
+			repoLink.addEventListener('click', (ev) => ev.stopPropagation());
 
 		box.appendChild(label);
 	});
 
+	const allBtn = $('#selectAll');
+	if (allBtn)
+		allBtn.textContent = APPS.every(appOn) ? 'Снять все' : 'Выбрать все';
+
 	$('#appsHint').textContent =
 		'Пакеты берутся из последних релизов ваших репозиториев при каждой сборке. ' +
-		'Устанавливаются при первом запуске роутера.';
+		'Zapret Manager и Splify2 устанавливаются после первого запуска, когда появится интернет.';
 }
 
 async function loadLatestVersions() {
@@ -245,7 +269,7 @@ async function loadLatestVersions() {
 	let changed = false;
 
 	for (const app of APPS) {
-		if (app.tagVersion)
+		if (app.tagVersion || app.post)
 			continue;
 
 		let tag = cache[app.repo];
@@ -257,18 +281,25 @@ async function loadLatestVersions() {
 			} catch (e) {}
 		}
 
-		const el = document.querySelector('[data-ver="' + app.id + '"]');
-		if (el && tag)
-			el.textContent = 'последний релиз: ' + tag;
+		if (tag) {
+			app.verText = 'последний релиз: ' + tag;
+			const el = document.querySelector('[data-ver="' + app.id + '"]');
+			if (el)
+				el.textContent = app.verText;
+		}
 	}
 
 	if (changed) {
 		try { localStorage.setItem('koka-fw-ver-cache', JSON.stringify({ ts: Date.now(), map: cache })); } catch (e) {}
 	}
 
-	const awg = document.querySelector('[data-ver="awg"]');
-	if (awg)
-		awg.textContent = 'под версию OpenWrt';
+	const awgApp = APPS.find((a) => a.id === 'awg');
+	if (awgApp) {
+		awgApp.verText = 'под версию OpenWrt';
+		const awg = document.querySelector('[data-ver="awg"]');
+		if (awg)
+			awg.textContent = awgApp.verText;
+	}
 }
 
 /* ---------- итоговый список пакетов ---------- */
@@ -287,8 +318,7 @@ function packageList() {
 function extrasList() {
 	const out = [];
 	if (state.extras.dnsproxyconfig) out.push('dnsproxy-config');
-	if (state.extras.zapret) out.push('zapret');
-	if (state.extras.splify) out.push('splify');
+	APPS.forEach((a) => { if (a.post && appOn(a)) out.push(a.id); });
 	if (state.extras.ipv6off) out.push('ipv6off');
 	if (state.extras.fixapk) out.push('fixapk');
 	return out.join(',');
@@ -415,21 +445,13 @@ function pollRun(token, started) {
 	}, 6000);
 }
 
-/* ---------- пресет Start_setup ---------- */
+/* ---------- выбрать/снять все ---------- */
 
-function applyPreset() {
-	state.apps = { koka: true, detector: true, zerotier: true, dnsproxy: true, forkop: false, awg: false };
-	state.extras = { dnsproxyconfig: true, zapret: false, splify: false, ipv6off: false, fixapk: true };
-	state.packages = START_SETUP_PACKAGES;
+function toggleAllApps() {
+	const target = !APPS.every(appOn);
+	APPS.forEach((a) => { state.apps[a.id] = target; });
 	savePrefs();
-	$('#packages').value = START_SETUP_PACKAGES;
-	$('#extraDnsConfig').checked = true;
-	$('#extraZapret').checked = false;
-	$('#extraSplify').checked = false;
-	$('#extraIpv6').checked = false;
-	$('#extraFixApk').checked = true;
 	renderApps();
-	loadLatestVersions();
 	updateCommand();
 }
 
@@ -493,18 +515,6 @@ function bind() {
 		updateCommand();
 	});
 
-	$('#extraZapret').addEventListener('change', (ev) => {
-		state.extras.zapret = ev.target.checked;
-		savePrefs();
-		updateCommand();
-	});
-
-	$('#extraSplify').addEventListener('change', (ev) => {
-		state.extras.splify = ev.target.checked;
-		savePrefs();
-		updateCommand();
-	});
-
 	$('#extraIpv6').addEventListener('change', (ev) => {
 		state.extras.ipv6off = ev.target.checked;
 		savePrefs();
@@ -517,7 +527,7 @@ function bind() {
 		updateCommand();
 	});
 
-	$('#preset').addEventListener('click', applyPreset);
+	$('#selectAll').addEventListener('click', toggleAllApps);
 	$('#build').addEventListener('click', startBuild);
 
 	try {
@@ -545,8 +555,6 @@ function bind() {
 	renderRootfsChips();
 	renderRootfsHint();
 	$('#extraDnsConfig').checked = !!state.extras.dnsproxyconfig;
-	$('#extraZapret').checked = !!state.extras.zapret;
-	$('#extraSplify').checked = !!state.extras.splify;
 	$('#extraIpv6').checked = !!state.extras.ipv6off;
 	$('#extraFixApk').checked = !!state.extras.fixapk;
 	renderApps();
