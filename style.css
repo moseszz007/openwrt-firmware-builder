@@ -120,6 +120,7 @@ textarea { resize: vertical; min-height: 76px; font-family: "Cascadia Mono", Con
 	display: flex;
 	gap: 10px;
 	align-items: flex-start;
+	min-width: 0;
 	padding: 12px;
 	border: 1px solid var(--line);
 	border-radius: 12px;
@@ -127,6 +128,9 @@ textarea { resize: vertical; min-height: 76px; font-family: "Cascadia Mono", Con
 	cursor: pointer;
 	transition: border-color .15s, background .15s;
 }
+
+.app > span { min-width: 0; }
+.app b, .app span { overflow-wrap: anywhere; }
 
 .app:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 
