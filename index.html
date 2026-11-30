@@ -34,12 +34,24 @@
 				<input id="rootfs" type="number" min="256" step="128" value="1024">
 			</label>
 		</div>
+		<p class="hint"><b>rootfs</b> — размер раздела для системы, настроек и пакетов. 1024 МБ = 1 ГБ: с запасом для темы, приложений и логов. Минимум 256, для NanoPi R3S обычно 1024–2048. Меньше 512 — может не хватить на обновления.</p>
 	</section>
 
 	<section class="card">
 		<h2>Мои приложения</h2>
+		<div class="actions" style="margin:0 0 12px">
+			<button id="preset" class="ghost" type="button">Набор Start_setup</button>
+		</div>
 		<div id="apps" class="apps"></div>
 		<p class="hint" id="appsHint"></p>
+	</section>
+
+	<section class="card">
+		<h2>Дополнительно</h2>
+		<div class="apps">
+			<label class="app"><input id="extraIpv6" type="checkbox"><span><b>Отключить IPv6</b><span>lan/wan, dhcpv6, ra и AAAA — как в Start_setup</span></span></label>
+			<label class="app"><input id="extraFixApk" type="checkbox"><span><b>Фикс локальных пакетов в LuCI</b><span>Для 25.x: разрешает установку .apk из LuCI</span></span></label>
+		</div>
 	</section>
 
 	<section class="card">

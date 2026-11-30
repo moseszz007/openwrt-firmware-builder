@@ -10,6 +10,10 @@ const API = 'https://api.github.com';
 const DL = 'https://downloads.openwrt.org';
 const LS_KEY = 'koka-fw-builder';
 
+const START_SETUP_PACKAGES =
+	'nano unzip ttyd luci-app-ttyd luci-i18n-ttyd-ru luci-app-filemanager ' +
+	'luci-i18n-filemanager-ru luci-i18n-base-ru luci-ssl ca-bundle curl';
+
 const TARGETS = [
 	{ id: 'rockchip/armv8', label: 'Rockchip ARMv8 — NanoPi R2S / R3S / R4S / R5S' },
 	{ id: 'x86/64', label: 'x86-64 — ПК, ноутбук, виртуалка' },
@@ -27,19 +31,28 @@ const TARGETS = [
 const APPS = [
 	{
 		id: 'koka', title: 'Тема Koka', desc: 'Оформление LuCI, дашборд, карточки',
-		repo: 'luci-theme-koka', prefix: 'luci-theme-koka', def: true, theme: true
+		repo: 'moseszz007/luci-theme-koka', prefixes: ['luci-theme-koka'], def: true, theme: true
 	},
 	{
 		id: 'detector', title: 'Internet Detector', desc: 'Статус интернета, DNS, VPN и Wi-Fi',
-		repo: 'luci-app-internet-detector', prefix: 'luci-app-internet-detector', def: true
+		repo: 'moseszz007/luci-app-internet-detector', prefixes: ['luci-app-internet-detector'], def: true
 	},
 	{
 		id: 'zerotier', title: 'ZeroTier', desc: 'Панель ZeroTier и пакет zerotier',
-		repo: 'luci-app-zerotier', prefix: 'luci-app-zerotier', def: true, packages: ['zerotier']
+		repo: 'moseszz007/luci-app-zerotier', prefixes: ['luci-app-zerotier'], def: true, packages: ['zerotier']
 	},
 	{
-		id: 'dnsproxy', title: 'DNS-прокси', desc: 'DoH/DoT, списки и кэш (только 24.10)',
-		repo: 'luci-app-dnsproxy', prefix: 'luci-app-dnsproxy', def: true, minVersion: '24.10'
+		id: 'dnsproxy', title: 'DNS-прокси', desc: 'UI dnsproxy: DoH/DoT, списки, кэш',
+		repo: 'moseszz007/luci-app-dnsproxy', prefixes: ['luci-app-dnsproxy'], def: true, packages: ['dnsproxy']
+	},
+	{
+		id: 'forkop', title: 'Forkop', desc: 'Маршрутизация трафика по правилам',
+		repo: 'ushan0v/forkop', prefixes: ['forkop', 'luci-app-forkop', 'luci-i18n-forkop-ru'], def: false
+	},
+	{
+		id: 'awg', title: 'AmneziaWG', desc: 'Kmod + tools + LuCI под вашу версию OpenWrt',
+		repo: 'Slava-Shchipunov/awg-openwrt', prefixes: ['kmod-amneziawg', 'amneziawg-tools', 'luci-proto-amneziawg', 'luci-i18n-amneziawg-ru'],
+		def: false, tagVersion: true, packages: ['kmod-udptunnel4', 'kmod-udptunnel6']
 	}
 ];
 
@@ -51,7 +64,8 @@ let state = {
 	profile: 'friendlyarm_nanopi-r3s',
 	rootfs: 1024,
 	apps: {},
-	packages: 'luci-ssl ca-bundle curl luci-app-ttyd'
+	extras: { ipv6off: false, fixapk: false },
+	packages: START_SETUP_PACKAGES
 };
 
 let pollTimer = null;
@@ -59,8 +73,10 @@ let pollTimer = null;
 function loadPrefs() {
 	try {
 		const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-		if (saved && typeof saved === 'object')
+		if (saved && typeof saved === 'object') {
 			state = Object.assign(state, saved);
+			state.extras = Object.assign({ ipv6off: false, fixapk: false }, saved.extras || {});
+		}
 	} catch (e) {}
 }
 
@@ -70,16 +86,6 @@ function savePrefs() {
 
 function esc(s) {
 	return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-function featuresVersion(version) {
-	return version.replace(/\..*$/, '.x');
-}
-
-function appAvailable(app, version) {
-	if (!app.minVersion)
-		return true;
-	return version.indexOf(app.minVersion) === 0;
 }
 
 function apiHeaders(token) {
@@ -128,6 +134,12 @@ function renderTargets() {
 	sel.value = state.target;
 }
 
+function titleOf(p) {
+	const t = p && p.titles && p.titles[0];
+	if (!t) return '';
+	return [t.vendor, t.model].filter(Boolean).join(' ');
+}
+
 async function loadProfiles() {
 	const [target, subtarget] = state.target.split('/');
 	const sel = $('#profile');
@@ -145,46 +157,37 @@ async function loadProfiles() {
 		return;
 	}
 
-	const ids = Object.keys(data.profiles).sort((a, b) => {
-		const ta = titleOf(data.profiles[a]);
-		const tb = titleOf(data.profiles[b]);
-		return ta.localeCompare(tb);
-	});
+	const ids = Object.keys(data.profiles).sort((a, b) => titleOf(data.profiles[a]).localeCompare(titleOf(data.profiles[b])));
 
 	if (ids.indexOf(state.profile) < 0)
 		state.profile = ids.indexOf('friendlyarm_nanopi-r3s') >= 0 ? 'friendlyarm_nanopi-r3s' : ids[0];
 
 	sel.innerHTML = ids.map((id) => {
-		const p = data.profiles[id];
-		const t = titleOf(p);
+		const t = titleOf(data.profiles[id]);
 		return '<option value="' + esc(id) + '">' + esc(t ? t + ' — ' + id : id) + '</option>';
 	}).join('');
 	sel.value = state.profile;
 }
 
-function titleOf(p) {
-	const t = p && p.titles && p.titles[0];
-	if (!t) return '';
-	return [t.vendor, t.model].filter(Boolean).join(' ');
-}
-
 /* ---------- приложения ---------- */
+
+function appOn(app) {
+	return state.apps[app.id] === true || (state.apps[app.id] !== false && app.def);
+}
 
 function renderApps() {
 	const box = $('#apps');
 	box.innerHTML = '';
 
 	APPS.forEach((app) => {
-		const on = appAvailable(app, state.version)
-			? (state.apps[app.id] !== false && (state.apps[app.id] === true || app.def))
-			: false;
-
+		const on = appOn(app);
 		const label = document.createElement('label');
-		label.className = 'app' + (appAvailable(app, state.version) ? '' : ' disabled');
+		label.className = 'app';
+		label.dataset.app = app.id;
 		label.innerHTML =
-			'<input type="checkbox" data-app="' + esc(app.id) + '"' + (on ? ' checked' : '') +
-			(appAvailable(app, state.version) ? '' : ' disabled') + '>' +
-			'<span><b>' + esc(app.title) + '</b><span>' + esc(app.desc) + '</span></span>';
+			'<input type="checkbox" data-app="' + esc(app.id) + '"' + (on ? ' checked' : '') + '>' +
+			'<span><b>' + esc(app.title) + '</b><span>' + esc(app.desc) + '</span>' +
+			'<span class="ver" data-ver="' + esc(app.id) + '"></span></span>';
 
 		label.querySelector('input').addEventListener('change', (ev) => {
 			state.apps[app.id] = ev.target.checked;
@@ -195,18 +198,52 @@ function renderApps() {
 		box.appendChild(label);
 	});
 
-	const blocked = APPS.filter((a) => !appAvailable(a, state.version));
-	$('#appsHint').textContent = blocked.length
-		? 'Для ' + state.version + ' недоступно: ' + blocked.map((a) => a.title).join(', ') +
-		  '. DNS-прокси для 25.x пока не собран в фиде — ставьте через Start_setup после прошивки.'
-		: 'Все приложения будут установлены автоматически при первом запуске роутера.';
+	$('#appsHint').textContent =
+		'Пакеты берутся из последних релизов ваших репозиториев при каждой сборке. ' +
+		'Устанавливаются при первом запуске роутера.';
+}
+
+async function loadLatestVersions() {
+	let cache = {};
+	try {
+		const c = JSON.parse(localStorage.getItem('koka-fw-ver-cache') || 'null');
+		if (c && Date.now() - c.ts < 3600000 && c.map)
+			cache = c.map;
+	} catch (e) {}
+
+	let changed = false;
+
+	for (const app of APPS) {
+		if (app.tagVersion)
+			continue;
+
+		let tag = cache[app.repo];
+		if (!tag) {
+			try {
+				const rel = await api('/repos/' + app.repo + '/releases/latest', null);
+				tag = rel && rel.tag_name;
+				if (tag) { cache[app.repo] = tag; changed = true; }
+			} catch (e) {}
+		}
+
+		const el = document.querySelector('[data-ver="' + app.id + '"]');
+		if (el && tag)
+			el.textContent = 'последний релиз: ' + tag;
+	}
+
+	if (changed) {
+		try { localStorage.setItem('koka-fw-ver-cache', JSON.stringify({ ts: Date.now(), map: cache })); } catch (e) {}
+	}
+
+	const awg = document.querySelector('[data-ver="awg"]');
+	if (awg)
+		awg.textContent = 'под версию OpenWrt';
 }
 
 /* ---------- итоговый список пакетов ---------- */
 
 function selectedApps() {
-	return APPS.filter((a) => appAvailable(a, state.version) &&
-		(state.apps[a.id] === true || (state.apps[a.id] !== false && a.def)));
+	return APPS.filter(appOn);
 }
 
 function packageList() {
@@ -216,17 +253,25 @@ function packageList() {
 	return Array.from(new Set(base.concat(extra)));
 }
 
+function extrasList() {
+	const out = [];
+	if (state.extras.ipv6off) out.push('ipv6off');
+	if (state.extras.fixapk) out.push('fixapk');
+	return out.join(',');
+}
+
 function updateCommand() {
 	const [target, subtarget] = state.target.split('/');
 	const apps = selectedApps().map((a) => a.title).join(', ') || 'без приложений';
-	const pkgs = packageList();
+	const extras = extrasList();
 	$('#cmd').textContent =
 		'# OpenWrt ' + state.version + ' · ' + target + '/' + subtarget + '\n' +
 		'make image PROFILE=' + state.profile + ' \\\n' +
-		'  PACKAGES="' + pkgs.join(' ') + '" \\\n' +
+		'  PACKAGES="' + packageList().join(' ') + '" \\\n' +
 		'  ROOTFS_PARTSIZE=' + state.rootfs + '\n\n' +
 		'# свои приложения (' + apps + ') ставятся из локальных пакетов\n' +
-		'# при первом запуске: /etc/uci-defaults/99-koka-apps';
+		'# при первом запуске: /etc/uci-defaults/99-koka-apps' +
+		(extras ? '\n# дополнительно: ' + extras : '');
 }
 
 /* ---------- сборка ---------- */
@@ -283,6 +328,7 @@ async function startBuild() {
 					profile: state.profile,
 					packages: packages,
 					apps: apps,
+					extras: extrasList(),
 					rootfs_size: String(state.rootfs)
 				}
 			})
@@ -335,6 +381,21 @@ function pollRun(token, started) {
 	}, 6000);
 }
 
+/* ---------- пресет Start_setup ---------- */
+
+function applyPreset() {
+	state.apps = { koka: true, detector: true, zerotier: true, dnsproxy: true, forkop: false, awg: false };
+	state.extras = { ipv6off: false, fixapk: true };
+	state.packages = START_SETUP_PACKAGES;
+	savePrefs();
+	$('#packages').value = START_SETUP_PACKAGES;
+	$('#extraIpv6').checked = false;
+	$('#extraFixApk').checked = true;
+	renderApps();
+	loadLatestVersions();
+	updateCommand();
+}
+
 /* ---------- запуск ---------- */
 
 function bind() {
@@ -342,6 +403,7 @@ function bind() {
 		state.version = ev.target.value;
 		savePrefs();
 		renderApps();
+		loadLatestVersions();
 		await loadProfiles();
 		updateCommand();
 	});
@@ -371,6 +433,19 @@ function bind() {
 		updateCommand();
 	});
 
+	$('#extraIpv6').addEventListener('change', (ev) => {
+		state.extras.ipv6off = ev.target.checked;
+		savePrefs();
+		updateCommand();
+	});
+
+	$('#extraFixApk').addEventListener('change', (ev) => {
+		state.extras.fixapk = ev.target.checked;
+		savePrefs();
+		updateCommand();
+	});
+
+	$('#preset').addEventListener('click', applyPreset);
 	$('#build').addEventListener('click', startBuild);
 
 	try {
@@ -393,7 +468,10 @@ function bind() {
 	renderTargets();
 	$('#rootfs').value = state.rootfs;
 	$('#packages').value = state.packages;
+	$('#extraIpv6').checked = !!state.extras.ipv6off;
+	$('#extraFixApk').checked = !!state.extras.fixapk;
 	renderApps();
+	loadLatestVersions();
 	await loadProfiles();
 	updateCommand();
 })();

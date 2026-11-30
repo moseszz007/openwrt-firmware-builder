@@ -24,11 +24,15 @@ on:
         required: false
         default: luci-ssl ca-bundle curl luci-app-ttyd
       apps:
-        description: Приложения Koka (koka, detector, zerotier, dnsproxy)
+        description: Приложения (koka, detector, zerotier, dnsproxy, forkop, awg)
         required: false
-        default: koka,detector,zerotier
+        default: koka,detector,zerotier,dnsproxy
+      extras:
+        description: Дополнительно (ipv6off, fixapk)
+        required: false
+        default: ""
       rootfs_size:
-        description: Размер rootfs, МБ
+        description: Размер rootfs, МБ (1024 = 1 ГБ)
         required: false
         default: "1024"
 
@@ -58,6 +62,7 @@ jobs:
           PROFILE: ${{ inputs.profile }}
           PACKAGES: ${{ inputs.packages }}
           APPS: ${{ inputs.apps }}
+          EXTRAS: ${{ inputs.extras }}
           ROOTFS_SIZE: ${{ inputs.rootfs_size }}
         run: bash scripts/build.sh
 
@@ -74,6 +79,7 @@ jobs:
             - Профиль: `${{ inputs.profile }}`
             - Пакеты: `${{ inputs.packages }}`
             - Приложения: `${{ inputs.apps }}`
+            - Дополнительно: `${{ inputs.extras }}`
             - rootfs: ${{ inputs.rootfs_size }} МБ
 
             Приложения Koka устанавливаются при первом запуске роутера.
