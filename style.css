@@ -63,6 +63,7 @@ h1 {
 
 main {
 	max-width: 1080px;
+	min-width: 0;
 	margin: 0 auto;
 	padding: 18px 22px 40px;
 	display: grid;
@@ -70,6 +71,7 @@ main {
 }
 
 .card {
+	min-width: 0;
 	padding: 20px;
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
@@ -114,7 +116,7 @@ select:focus, input:focus, textarea:focus {
 
 textarea { resize: vertical; min-height: 76px; font-family: "Cascadia Mono", Consolas, monospace; font-size: .84rem; }
 
-.apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); min-width: 0; gap: 10px; }
 
 .app {
 	display: flex;
