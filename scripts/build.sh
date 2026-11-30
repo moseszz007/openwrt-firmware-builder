@@ -184,22 +184,40 @@ if has_app awg; then
 	fi
 fi
 
-# --- тема Koka: ставим в образ и делаем темой по умолчанию ------------------
+# --- тема Koka: раскладываем в образ и делаем темой по умолчанию ------------
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+THEME_BAKED=0
 if has_app koka; then
 	THEME_FILE="$(ls "$PKGSTORE"/luci-theme-koka*.${PKG_EXT} 2>/dev/null | head -n1 || true)"
 	if [[ -n "$THEME_FILE" ]]; then
 		mkdir -p "$FILES/etc/apk/keys"
 		cp -f "$PKGSTORE"/*.rsa.pub "$FILES/etc/apk/keys/" 2>/dev/null || true
-		PACKAGES="$PACKAGES $THEME_FILE"
+
+		case "$PKG_EXT" in
+			apk)
+				tar -xzf "$THEME_FILE" -C "$FILES" --exclude='.*' 2>/dev/null || true
+				;;
+			ipk)
+				TMPT="$(mktemp -d)"
+				( cd "$TMPT" && ar x "$THEME_FILE" && tar -xzf data.tar.gz -C "$FILES" ) || true
+				rm -rf "$TMPT"
+				;;
+		esac
 	fi
-	mkdir -p "$FILES/etc/config"
-	cat > "$FILES/etc/config/luci" <<'EOS'
+
+	if [ -d "$FILES/www/luci-static/koka" ]; then
+		THEME_BAKED=1
+		mkdir -p "$FILES/etc/config"
+		cat > "$FILES/etc/config/luci" <<'EOS'
 config core 'main'
 	option lang 'ru'
 	option mediaurlbase '/luci-static/koka'
 	option resourcebase '/luci-static/resources'
 EOS
+		echo "== Тема Koka в образе и выбрана по умолчанию"
+	else
+		echo "!! Тему Koka не удалось разложить — применится при первом запуске" >&2
+	fi
 fi
 
 # --- готовый конфиг DNS-прокси (как в Start_setup) -------------------------
