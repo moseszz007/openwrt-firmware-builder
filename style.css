@@ -580,3 +580,130 @@ textarea:focus-visible {
 	outline: 2px solid var(--green);
 	outline-offset: 2px;
 }
+
+/* ==== Цветные пиксельные акценты ==== */
+:root {
+	--cyan: #4fd1c5;
+	--magenta: #e879f9;
+	--blue: #7aa2ff;
+	--lime: #b6f09c;
+}
+
+/* Каждая секция — свой цвет: янтарь, фосфор, CRT-циан, магента, синий, оранж. */
+.card:nth-child(1) { --acc: var(--amber); }
+.card:nth-child(2) { --acc: var(--green); }
+.card:nth-child(3) { --acc: var(--cyan); }
+.card:nth-child(4) { --acc: var(--magenta); }
+.card:nth-child(5) { --acc: var(--blue); }
+.card:nth-child(6) { --acc: var(--amber2); }
+
+.card::before { background: var(--acc, var(--amber)); }
+.card h2 { color: var(--acc, var(--amber)); }
+.card h2::before { color: var(--acc, var(--amber)); }
+
+/* Пиксельный уголок в правом верхнем углу карточки. */
+.card::after {
+	content: "";
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	width: 5px;
+	height: 5px;
+	background: var(--acc, var(--amber));
+	box-shadow:
+		7px 0 0 color-mix(in srgb, var(--acc, var(--amber)) 45%, transparent),
+		0 7px 0 color-mix(in srgb, var(--acc, var(--amber)) 70%, transparent),
+		7px 7px 0 color-mix(in srgb, var(--acc, var(--amber)) 25%, transparent);
+	opacity: .7;
+	pointer-events: none;
+}
+
+/* Приложения: цвет рамки и «светодиода» зависит от позиции. */
+.app:nth-child(6n+1) { --app-acc: var(--amber); }
+.app:nth-child(6n+2) { --app-acc: var(--green); }
+.app:nth-child(6n+3) { --app-acc: var(--cyan); }
+.app:nth-child(6n+4) { --app-acc: var(--magenta); }
+.app:nth-child(6n+5) { --app-acc: var(--blue); }
+.app:nth-child(6n+6) { --app-acc: var(--lime); }
+
+.app:hover { border-color: color-mix(in srgb, var(--app-acc, var(--amber)) 65%, var(--line)); }
+
+.app:has(input:checked) {
+	border-color: var(--app-acc, var(--amber));
+	background: color-mix(in srgb, var(--app-acc, var(--amber)) 9%, var(--panel2));
+	box-shadow: inset 4px 0 0 var(--app-acc, var(--amber));
+}
+
+.app input[type="checkbox"]:checked {
+	border-color: var(--app-acc, var(--amber));
+	background: var(--app-acc, var(--amber));
+	box-shadow: inset 0 0 0 2px #1a1206, 0 0 8px color-mix(in srgb, var(--app-acc, var(--amber)) 45%, transparent);
+}
+
+/* ==== 16-битная анимация ==== */
+.hero { overflow: hidden; }
+
+/* Бегущая строка цветных пикселей по нижней кромке шапки. */
+.hero::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 4px;
+	background: repeating-linear-gradient(
+		90deg,
+		var(--amber) 0 8px,
+		#2a2118 8px 12px,
+		var(--green) 12px 20px,
+		#2a2118 20px 24px,
+		var(--cyan) 24px 32px,
+		#2a2118 32px 36px,
+		var(--magenta) 36px 44px,
+		#2a2118 44px 48px
+	);
+	background-size: 48px 100%;
+	opacity: .75;
+	animation: pixel-strip 2.4s steps(12) infinite;
+}
+
+@keyframes pixel-strip {
+	to { background-position: 48px 0; }
+}
+
+/* Лампа в логотипе «дышит» ступенями. */
+.logo {
+	animation: lamp-breathe 3.2s steps(3, end) infinite;
+}
+
+@keyframes lamp-breathe {
+	0%, 100% { box-shadow: 3px 3px 0 #0b0908, inset 0 0 14px rgba(255, 176, 32, .18); }
+	50% { box-shadow: 3px 3px 0 #0b0908, inset 0 0 24px rgba(255, 176, 32, .32); }
+}
+
+/* Курсор терминала после заголовка. */
+.hero h1::after {
+	content: "▌";
+	margin-left: 6px;
+	color: var(--green);
+	animation: cursor-blink 1.2s steps(1, end) infinite;
+}
+
+@keyframes cursor-blink {
+	50% { opacity: 0; }
+}
+
+/* Разноцветная пиксельная линейка в подвале. */
+footer::before {
+	background: repeating-linear-gradient(
+		90deg,
+		var(--amber) 0 8px,
+		transparent 8px 14px,
+		var(--green) 14px 22px,
+		transparent 22px 28px,
+		var(--cyan) 28px 36px,
+		transparent 36px 42px,
+		var(--magenta) 42px 50px,
+		transparent 50px 56px
+	);
+}
