@@ -2,6 +2,7 @@
  * Структура и классы совпадают с разметкой, меняется только оформление. */
 
 :root {
+	color-scheme: dark;
 	--bg: #161311;
 	--bg2: #1e1a17;
 	--panel: #26211d;
@@ -566,4 +567,16 @@ footer::before {
 		transition: none !important;
 		scroll-behavior: auto !important;
 	}
+}
+
+/* Клавиатурный фокус — заметный, но не мешает мыши. */
+a:focus-visible,
+button:focus-visible,
+.chip:focus-visible,
+.tokbtn:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+	outline: 2px solid var(--green);
+	outline-offset: 2px;
 }
