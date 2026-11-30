@@ -1,9 +1,9 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>РљРѕРЅСЃС‚СЂСѓРєС‚РѕСЂ РїСЂРѕС€РёРІРѕРє OpenWrt</title>
+<title>Конструктор прошивок OpenWrt</title>
 <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
@@ -12,75 +12,75 @@
 		<svg viewBox="0 0 24 24"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9L12 3Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>
 	</div>
 	<div>
-		<h1>РљРѕРЅСЃС‚СЂСѓРєС‚РѕСЂ РїСЂРѕС€РёРІРѕРє OpenWrt</h1>
-		<p>Р’С‹Р±РµСЂРёС‚Рµ РІРµСЂСЃРёСЋ, СѓСЃС‚СЂРѕР№СЃС‚РІРѕ Рё РїР°РєРµС‚С‹ вЂ” РѕР±СЂР°Р· СЃРѕР±РµСЂС‘С‚СЃСЏ РІ GitHub Actions РІРјРµСЃС‚Рµ СЃ С‚РµРјРѕР№ Koka, Internet Detector, ZeroTier Рё DNS-РїСЂРѕРєСЃРё. Р“РѕС‚РѕРІС‹Р№ С„Р°Р№Р» РїРѕСЏРІРёС‚СЃСЏ РІ СЂРµР»РёР·Р°С….</p>
+		<h1>Конструктор прошивок OpenWrt</h1>
+		<p>Выберите версию, устройство и пакеты — образ соберётся в GitHub Actions вместе с темой Koka, Internet Detector, ZeroTier и DNS-прокси. Готовый файл появится в релизах.</p>
 	</div>
 </header>
 
 <main>
 	<section class="card">
-		<h2>Р§С‚Рѕ СЃРѕР±РёСЂР°РµРј</h2>
+		<h2>Что собираем</h2>
 		<div class="grid">
-			<label>Р’РµСЂСЃРёСЏ OpenWrt
+			<label>Версия OpenWrt
 				<select id="version"></select>
 			</label>
-			<label>РџР»Р°С‚С„РѕСЂРјР°
+			<label>Платформа
 				<select id="target"></select>
 			</label>
-			<label>РЈСЃС‚СЂРѕР№СЃС‚РІРѕ
+			<label>Устройство
 				<select id="profile"></select>
 			</label>
-			<label>Р Р°Р·РјРµСЂ rootfs, РњР‘
+			<label>Размер rootfs, МБ
 				<input id="rootfs" type="number" min="256" step="128" value="1024">
 			</label>
 		</div>
-		<p class="hint"><b>rootfs</b> вЂ” СЂР°Р·РјРµСЂ СЂР°Р·РґРµР»Р° РґР»СЏ СЃРёСЃС‚РµРјС‹, РЅР°СЃС‚СЂРѕРµРє Рё РїР°РєРµС‚РѕРІ. 1024 РњР‘ = 1 Р“Р‘: СЃ Р·Р°РїР°СЃРѕРј РґР»СЏ С‚РµРјС‹, РїСЂРёР»РѕР¶РµРЅРёР№ Рё Р»РѕРіРѕРІ. РњРёРЅРёРјСѓРј 256, РґР»СЏ NanoPi R3S РѕР±С‹С‡РЅРѕ 1024вЂ“2048. РњРµРЅСЊС€Рµ 512 вЂ” РјРѕР¶РµС‚ РЅРµ С…РІР°С‚РёС‚СЊ РЅР° РѕР±РЅРѕРІР»РµРЅРёСЏ.</p>
+		<p class="hint"><b>rootfs</b> — размер раздела для системы, настроек и пакетов. 1024 МБ = 1 ГБ: с запасом для темы, приложений и логов. Минимум 256, для NanoPi R3S обычно 1024–2048. Меньше 512 — может не хватить на обновления.</p>
 	</section>
 
 	<section class="card">
-		<h2>РњРѕРё РїСЂРёР»РѕР¶РµРЅРёСЏ</h2>
+		<h2>Мои приложения</h2>
 		<div class="actions" style="margin:0 0 12px">
-			<button id="preset" class="ghost" type="button">РќР°Р±РѕСЂ Start_setup</button>
+			<button id="preset" class="ghost" type="button">Набор Start_setup</button>
 		</div>
 		<div id="apps" class="apps"></div>
 		<p class="hint" id="appsHint"></p>
 	</section>
 
 	<section class="card">
-		<h2>Р”РѕРїРѕР»РЅРёС‚РµР»СЊРЅРѕ</h2>
+		<h2>Дополнительно</h2>
 		<div class="apps">
-			<label class="app"><input id="extraIpv6" type="checkbox"><span><b>РћС‚РєР»СЋС‡РёС‚СЊ IPv6</b><span>lan/wan, dhcpv6, ra Рё AAAA вЂ” РєР°Рє РІ Start_setup</span></span></label>
-			<label class="app"><input id="extraFixApk" type="checkbox"><span><b>Р¤РёРєСЃ Р»РѕРєР°Р»СЊРЅС‹С… РїР°РєРµС‚РѕРІ РІ LuCI</b><span>Р”Р»СЏ 25.x: СЂР°Р·СЂРµС€Р°РµС‚ СѓСЃС‚Р°РЅРѕРІРєСѓ .apk РёР· LuCI</span></span></label>
+			<label class="app"><input id="extraIpv6" type="checkbox"><span><b>Отключить IPv6</b><span>lan/wan, dhcpv6, ra и AAAA — как в Start_setup</span></span></label>
+			<label class="app"><input id="extraFixApk" type="checkbox"><span><b>Фикс локальных пакетов в LuCI</b><span>Для 25.x: разрешает установку .apk из LuCI</span></span></label>
 		</div>
 	</section>
 
 	<section class="card">
-		<h2>РџР°РєРµС‚С‹ РёР· РѕС„РёС†РёР°Р»СЊРЅС‹С… С„РёРґРѕРІ</h2>
+		<h2>Пакеты из официальных фидов</h2>
 		<textarea id="packages" rows="3" spellcheck="false">luci-ssl ca-bundle curl luci-app-ttyd</textarea>
-		<p class="hint">Р§РµСЂРµР· РїСЂРѕР±РµР». Р’СЃС‘, С‡С‚Рѕ РµСЃС‚СЊ РІ РѕС„РёС†РёР°Р»СЊРЅС‹С… СЂРµРїРѕР·РёС‚РѕСЂРёСЏС… OpenWrt РґР»СЏ РІС‹Р±СЂР°РЅРЅРѕР№ РїР»Р°С‚С„РѕСЂРјС‹. Р‘Р°Р·РѕРІС‹Рµ РїР°РєРµС‚С‹ СЃРёСЃС‚РµРјС‹ РґРѕР±Р°РІР»СЏСЋС‚СЃСЏ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё.</p>
+		<p class="hint">Через пробел. Всё, что есть в официальных репозиториях OpenWrt для выбранной платформы. Базовые пакеты системы добавляются автоматически.</p>
 	</section>
 
 	<section class="card">
-		<h2>РЎР±РѕСЂРєР°</h2>
-		<label class="wide">GitHub-С‚РѕРєРµРЅ
-			<input id="token" type="password" autocomplete="off" placeholder="github_pat_вЂ¦">
+		<h2>Сборка</h2>
+		<label class="wide">GitHub-токен
+			<input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
 		</label>
-		<p class="hint">РќСѓР¶РµРЅ fine-grained С‚РѕРєРµРЅ С‚РѕР»СЊРєРѕ РґР»СЏ СЌС‚РѕРіРѕ СЂРµРїРѕР·РёС‚РѕСЂРёСЏ: <b>Actions вЂ” Read and write</b> Рё <b>Contents вЂ” Read</b>. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">РЎРѕР·РґР°С‚СЊ С‚РѕРєРµРЅ</a>. РўРѕРєРµРЅ С…СЂР°РЅРёС‚СЃСЏ РІ РІР°С€РµРј Р±СЂР°СѓР·РµСЂРµ Рё РѕС‚РїСЂР°РІР»СЏРµС‚СЃСЏ С‚РѕР»СЊРєРѕ РЅР° api.github.com.</p>
+		<p class="hint">Нужен fine-grained токен только для этого репозитория: <b>Actions — Read and write</b> и <b>Contents — Read</b>. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Создать токен</a>. Токен хранится в вашем браузере и отправляется только на api.github.com.</p>
 		<div class="actions">
-			<button id="build" class="primary">РЎРѕР±СЂР°С‚СЊ РїСЂРѕС€РёРІРєСѓ</button>
-			<a id="runsLink" class="ghost" href="https://github.com/moseszz007/openwrt-firmware-builder/actions" target="_blank" rel="noreferrer">Р’СЃРµ СЃР±РѕСЂРєРё</a>
+			<button id="build" class="primary">Собрать прошивку</button>
+			<a id="runsLink" class="ghost" href="https://github.com/moseszz007/openwrt-firmware-builder/actions" target="_blank" rel="noreferrer">Все сборки</a>
 		</div>
 		<div id="status" class="status" aria-live="polite"></div>
 	</section>
 
 	<section class="card">
-		<h2>РљРѕРјР°РЅРґР° ImageBuilder</h2>
+		<h2>Команда ImageBuilder</h2>
 		<pre id="cmd"></pre>
 	</section>
 </main>
 
 <footer>
-	РЎР±РѕСЂРєР° РёРґС‘С‚ РЅР° СЃРµСЂРІРµСЂР°С… GitHub, РЅРёС‡РµРіРѕ РЅРµ СѓСЃС‚Р°РЅР°РІР»РёРІР°РµС‚СЃСЏ РЅР° РєРѕРјРїСЊСЋС‚РµСЂ. РљРѕРЅСЃС‚СЂСѓРєС‚РѕСЂ вЂ” С‡Р°СЃС‚СЊ РїСЂРѕРµРєС‚Р° Koka.
+	Сборка идёт на серверах GitHub, ничего не устанавливается на компьютер. Конструктор — часть проекта Koka.
 </footer>
 
 <script src="app.js?v=4"></script>
