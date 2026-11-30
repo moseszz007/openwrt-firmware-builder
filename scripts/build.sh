@@ -22,6 +22,10 @@ GH_ORG="${GH_ORG:-moseszz007}"
 OUT="${OUT:-out}"
 WORK="${WORK:-$PWD/.work}"
 
+# Делаем пути абсолютными: ниже скрипт переходит в каталог ImageBuilder.
+case "$OUT" in /*) ;; *) OUT="$PWD/$OUT" ;; esac
+case "$WORK" in /*) ;; *) WORK="$PWD/$WORK" ;; esac
+
 DL="https://downloads.openwrt.org"
 IB_BASE="$DL/releases/$VERSION/targets/$TARGET/$SUBTARGET"
 
@@ -188,6 +192,10 @@ make image \
 	-j"$(nproc)"
 
 # --- результат -------------------------------------------------------------
+if ! find "$IB/build_dir" -type d -name koka-pkgs 2>/dev/null | grep -q .; then
+	echo "!! ВНИМАНИЕ: /root/koka-pkgs не найден в build_dir (FILES мог уже упаковаться)" >&2
+fi
+
 TARGET_DIR="$IB/bin/targets/$TARGET/$SUBTARGET"
 find "$TARGET_DIR" -maxdepth 1 -type f \
 	\( -name '*sysupgrade*' -o -name '*factory*' -o -name '*.manifest' -o -name 'sha256sums' \) \
