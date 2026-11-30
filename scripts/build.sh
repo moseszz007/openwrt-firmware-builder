@@ -50,6 +50,14 @@ EXTRAS_CSV=",${EXTRAS// /},"
 has_app() { [[ "$APPS_CSV" == *",$1,"* ]]; }
 has_extra() { [[ "$EXTRAS_CSV" == *",$1,"* ]]; }
 
+# Два способа поставить Zapret: пакеты remittor и менеджер StressOzz.
+# Если выбраны оба — оставляем пакетный вариант, чтобы не конфликтовали.
+if has_app zapretpkg && has_extra zapret; then
+	echo "== Zapret Manager пропущен: выбран Zapret + LuCI (пакеты)"
+	EXTRAS="$(printf '%s' "$EXTRAS" | tr ',' '\n' | grep -vx 'zapret' | paste -sd ',' -)"
+	EXTRAS_CSV=",${EXTRAS// /},"
+fi
+
 mkdir -p "$WORK" "$OUT"
 rm -rf "$WORK"/* "$OUT"/*
 : > "$WORK/app-versions.txt"

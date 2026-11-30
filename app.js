@@ -260,7 +260,8 @@ function renderApps() {
 
 	$('#appsHint').textContent =
 		'Пакеты берутся из последних релизов ваших репозиториев при каждой сборке. ' +
-		'Zapret Manager и Splify2 устанавливаются после первого запуска, когда появится интернет.';
+		'Zapret Manager и Splify2 устанавливаются после первого запуска, когда появится интернет. ' +
+		'Zapret + LuCI и Zapret Manager — альтернативы: если выбрать оба, в образ пойдёт пакетный Zapret.';
 }
 
 async function loadLatestVersions() {
