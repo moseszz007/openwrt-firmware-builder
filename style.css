@@ -153,6 +153,29 @@ textarea { resize: vertical; min-height: 76px; font-family: "Cascadia Mono", Con
 
 .hint { margin: 10px 0 0; color: var(--muted); font-size: .78rem; }
 
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.chip {
+	height: 30px;
+	padding: 0 12px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--muted);
+	font: inherit;
+	font-size: .78rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.chip:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); color: var(--text); }
+
+.chip.active {
+	border-color: color-mix(in srgb, var(--accent) 65%, var(--line));
+	background: color-mix(in srgb, var(--accent) 14%, transparent);
+	color: var(--accent);
+}
+
 .tokbtn {
 	display: inline-flex;
 	align-items: center;

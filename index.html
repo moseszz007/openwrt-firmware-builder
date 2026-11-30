@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Конструктор прошивок OpenWrt</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <header class="hero">
@@ -34,7 +34,14 @@
 				<input id="rootfs" type="number" min="256" step="128" value="1024">
 			</label>
 		</div>
-		<p class="hint"><b>rootfs</b> — размер раздела для системы, настроек и пакетов. 1024 МБ = 1 ГБ: с запасом для темы, приложений и логов. Минимум 256, для NanoPi R3S обычно 1024–2048. Меньше 512 — может не хватить на обновления.</p>
+		<div class="chips" id="rootfsPresets">
+			<button type="button" class="chip" data-size="128">128 МБ</button>
+			<button type="button" class="chip" data-size="256">256 МБ</button>
+			<button type="button" class="chip" data-size="512">512 МБ</button>
+			<button type="button" class="chip" data-size="1024">1024 МБ</button>
+			<button type="button" class="chip" data-size="2048">2048 МБ</button>
+		</div>
+		<p class="hint" id="rootfsHint"></p>
 	</section>
 
 	<section class="card">
@@ -88,6 +95,6 @@
 	Сборка идёт на серверах GitHub, ничего не устанавливается на компьютер. Конструктор — часть проекта Koka.
 </footer>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

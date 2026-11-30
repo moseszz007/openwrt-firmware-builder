@@ -15,17 +15,17 @@ const START_SETUP_PACKAGES =
 	'luci-i18n-filemanager-ru luci-i18n-base-ru luci-ssl ca-bundle curl';
 
 const TARGETS = [
-	{ id: 'rockchip/armv8', label: 'Rockchip ARMv8 — NanoPi R2S / R3S / R4S / R5S' },
-	{ id: 'x86/64', label: 'x86-64 — ПК, ноутбук, виртуалка' },
-	{ id: 'mediatek/filogic', label: 'MediaTek Filogic — Wi-Fi 6 роутеры' },
-	{ id: 'ramips/mt7621', label: 'MediaTek MT7621' },
-	{ id: 'ath79/generic', label: 'Atheros / ath79' },
-	{ id: 'bcm27xx/bcm2711', label: 'Raspberry Pi 4' },
-	{ id: 'bcm27xx/bcm2712', label: 'Raspberry Pi 5' },
-	{ id: 'mvebu/cortexa9', label: 'Marvell Armada (cortexa9)' },
-	{ id: 'sunxi/cortexa53', label: 'Allwinner (cortexa53)' },
-	{ id: 'ipq40xx/generic', label: 'Qualcomm IPQ40xx' },
-	{ id: 'qualcommax/ipq807x', label: 'Qualcomm IPQ807x' }
+	{ id: 'rockchip/armv8', label: 'Rockchip ARMv8 — NanoPi R2S / R3S / R4S / R5S', rootfs: 1024, note: 'Загрузка с SD/eMMC: 1024 МБ — хороший запас.' },
+	{ id: 'x86/64', label: 'x86-64 — ПК, ноутбук, виртуалка', rootfs: 1024, note: 'Диск или виртуалка: 1024 МБ и больше.' },
+	{ id: 'mediatek/filogic', label: 'MediaTek Filogic — Wi-Fi 6 роутеры', rootfs: 256, note: 'Обычно NAND 128 МБ: ставьте 128–256, больше флеша не влезет.' },
+	{ id: 'ramips/mt7621', label: 'MediaTek MT7621', rootfs: 256, note: 'Обычно NAND 128 МБ: 128–256.' },
+	{ id: 'ath79/generic', label: 'Atheros / ath79', rootfs: 128, note: 'Обычно 16–32 МБ флеша: параметр часто игнорируется.' },
+	{ id: 'bcm27xx/bcm2711', label: 'Raspberry Pi 4', rootfs: 1024, note: 'SD-карта: 1024 МБ и больше.' },
+	{ id: 'bcm27xx/bcm2712', label: 'Raspberry Pi 5', rootfs: 1024, note: 'SD-карта: 1024 МБ и больше.' },
+	{ id: 'mvebu/cortexa9', label: 'Marvell Armada (cortexa9)', rootfs: 512, note: 'NAND или SD: 512–1024, смотрите объём флеша.' },
+	{ id: 'sunxi/cortexa53', label: 'Allwinner (cortexa53)', rootfs: 1024, note: 'SD/eMMC: 1024 МБ и больше.' },
+	{ id: 'ipq40xx/generic', label: 'Qualcomm IPQ40xx', rootfs: 256, note: 'Обычно NAND 128–256 МБ: ставьте 256.' },
+	{ id: 'qualcommax/ipq807x', label: 'Qualcomm IPQ807x', rootfs: 256, note: 'Обычно NAND 128–256 МБ: ставьте 256.' }
 ];
 
 const APPS = [
@@ -63,6 +63,7 @@ let state = {
 	target: TARGETS[0].id,
 	profile: 'friendlyarm_nanopi-r3s',
 	rootfs: 1024,
+	rootfsTouched: false,
 	apps: {},
 	extras: { dnsproxyconfig: false, zapret: false, splify: false, ipv6off: false, fixapk: false },
 	packages: START_SETUP_PACKAGES
@@ -82,6 +83,35 @@ function loadPrefs() {
 
 function savePrefs() {
 	try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function currentTarget() {
+	return TARGETS.find((t) => t.id === state.target) || TARGETS[0];
+}
+
+function renderRootfsHint() {
+	const el = $('#rootfsHint');
+	if (!el) return;
+	const t = currentTarget();
+	el.textContent = (t.note ? t.note + ' ' : '') +
+		'rootfs — размер раздела под систему, пакеты и логи; на ОЗУ не влияет.';
+}
+
+function renderRootfsChips() {
+	document.querySelectorAll('#rootfsPresets .chip').forEach((b) => {
+		b.classList.toggle('active', parseInt(b.dataset.size, 10) === state.rootfs);
+	});
+}
+
+function setRootfs(v, touched) {
+	state.rootfs = v;
+	state.rootfsTouched = !!touched;
+	const input = $('#rootfs');
+	if (input) input.value = v;
+	renderRootfsChips();
+	renderRootfsHint();
+	savePrefs();
+	updateCommand();
 }
 
 function esc(s) {
@@ -416,6 +446,12 @@ function bind() {
 
 	$('#target').addEventListener('change', async (ev) => {
 		state.target = ev.target.value;
+		if (!state.rootfsTouched) {
+			state.rootfs = currentTarget().rootfs;
+			$('#rootfs').value = state.rootfs;
+		}
+		renderRootfsChips();
+		renderRootfsHint();
 		savePrefs();
 		await loadProfiles();
 		updateCommand();
@@ -429,8 +465,15 @@ function bind() {
 
 	$('#rootfs').addEventListener('input', (ev) => {
 		state.rootfs = parseInt(ev.target.value, 10) || 1024;
+		state.rootfsTouched = true;
+		renderRootfsChips();
+		renderRootfsHint();
 		savePrefs();
 		updateCommand();
+	});
+
+	document.querySelectorAll('#rootfsPresets .chip').forEach((b) => {
+		b.addEventListener('click', () => setRootfs(parseInt(b.dataset.size, 10), true));
 	});
 
 	$('#packages').addEventListener('input', (ev) => {
@@ -494,8 +537,12 @@ function bind() {
 	bind();
 	await loadVersions();
 	renderTargets();
+	if (!state.rootfsTouched)
+		state.rootfs = currentTarget().rootfs;
 	$('#rootfs').value = state.rootfs;
 	$('#packages').value = state.packages;
+	renderRootfsChips();
+	renderRootfsHint();
 	$('#extraDnsConfig').checked = !!state.extras.dnsproxyconfig;
 	$('#extraZapret').checked = !!state.extras.zapret;
 	$('#extraSplify').checked = !!state.extras.splify;
